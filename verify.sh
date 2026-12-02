@@ -11,12 +11,12 @@ cfg() { sshd -T -f /etc/clippy-ssh/sshd_config 2>/dev/null | grep -i "^$1 " ; }
 as_s() { sudo -u "$S" -H "$@"; }
 
 echo "== Key-based login =="
-check "you have a key pair (ed25519 or rsa) in ~/.ssh"          bash -c "ls /home/$S/.ssh/id_ed25519 /home/$S/.ssh/id_rsa 2>/dev/null | grep -q ."
-check "your private key is mode 600"                            bash -c "for f in /home/$S/.ssh/id_ed25519 /home/$S/.ssh/id_rsa; do [ -f \$f ] && [ \"\$(stat -c %a \$f)\" = 600 ] && exit 0; done; exit 1"
+check "you have a key pair (ed25519 or rsa) in ~/.ssh"          bash -c "ls /home/$S/.ssh/id_ed25519 /home/$S/.ssh/id_rsa /home/$S/.ssh/id_ed25519_deploy 2>/dev/null | grep -q ."
+check "your private key is mode 600"                            bash -c "for f in /home/$S/.ssh/id_ed25519 /home/$S/.ssh/id_rsa /home/$S/.ssh/id_ed25519_deploy; do [ -f \$f ] && [ \"\$(stat -c %a \$f)\" = 600 ] && exit 0; done; exit 1"
 check "~/.ssh/config has the alias clippy-staging"             bash -c "grep -qi '^Host clippy-staging' /home/$S/.ssh/config"
 keylogin() {  # works without a password: either right now (no passphrase, or ssh-agent), or proven by the server log
   as_s ssh -o BatchMode=yes -o ConnectTimeout=5 clippy-staging true && return 0
-  local pub; for pub in /home/$S/.ssh/id_ed25519.pub /home/$S/.ssh/id_rsa.pub; do
+  local pub; for pub in /home/$S/.ssh/id_ed25519.pub /home/$S/.ssh/id_rsa.pub /home/$S/.ssh/id_ed25519_deploy.pub; do
     [ -f "$pub" ] && grep -qF "$(cut -d' ' -f2 "$pub")" /home/deploy/.ssh/authorized_keys 2>/dev/null && grep -q 'Accepted publickey for deploy' /var/log/clippy-sshd.log && return 0
   done; return 1; }
 check "you logged in to clippy-staging with your key, not a password" keylogin
